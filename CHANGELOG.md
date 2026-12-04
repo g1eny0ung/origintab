@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-04
+
+### Fixed
+
+- Keep batch actions reachable in narrow windows.
+- Keep the move dialog open when moving selected tabs fails so you can retry.
+
 ## [1.8.0] - 2026-11-11
 
 ### Added
