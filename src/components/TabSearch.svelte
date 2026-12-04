@@ -1,6 +1,6 @@
 <script lang="ts">
   import { ExternalLink, Search, Trash2, X } from '@lucide/svelte'
-  import SvelteFuse, { type ResultType } from 'svelte-fuse'
+  import { createFuse } from 'svelte-fuse'
   import { removeTabFromGroup, restoreAndDeleteTab, restoreTab } from '~/store'
   import type { Settings } from '~/store/settings'
   import { openConfirm } from '~/utils/confirm.svelte'
@@ -22,7 +22,6 @@
   let query = $state('')
   let searchQuery = $derived(query.trim())
   let dismissed = $state(false)
-  let results = $state<ResultType<SearchTab>>([])
   let actionPending = false
 
   let tabs = $derived(
@@ -40,6 +39,12 @@
     keys: ['title', 'url'],
     ignoreLocation: true,
   }
+
+  const fuse = createFuse({
+    list: () => tabs,
+    options: searchOptions,
+    query: () => searchQuery,
+  })
 
   async function runAction(
     operation: () => Promise<void>,
@@ -104,13 +109,6 @@
   }
 </script>
 
-<SvelteFuse
-  list={tabs}
-  options={searchOptions}
-  query={searchQuery}
-  bind:result={results}
-/>
-
 <div
   role="search"
   class="dropdown dropdown-end dropdown-bottom z-30 ml-auto w-56 min-w-0"
@@ -153,9 +151,9 @@
     <div
       class="dropdown-content mt-2 max-h-[min(24rem,60vh)] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-box border border-base-200 bg-base-100 p-1 shadow-lg"
     >
-      {#if results.length > 0}
+      {#if fuse.result.length > 0}
         <ul class="space-y-1">
-          {#each results as { item } (JSON.stringify( [item.tabGroupId, item.tabId] ))}
+          {#each fuse.result as { item } (JSON.stringify( [item.tabGroupId, item.tabId] ))}
             {@const title = item.title || browser.i18n.getMessage('untitled')}
             <li class="flex min-w-0 items-center gap-1">
               <button
