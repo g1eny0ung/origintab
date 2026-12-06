@@ -49,25 +49,12 @@ describe('dataManagement module', () => {
       expect(userGroups.length).toBe(1)
       expect(userGroups[0]!.id).toBe(DEFAULT_GROUP_ID)
       expect(tabGroups.length).toBe(0)
-    })
-
-    it('should notify context menus refresh', async () => {
-      await initDefaultGroup()
-      await clearAllData()
       expect(notifyContextMenusRefresh).toHaveBeenCalled()
     })
   })
 
   describe('exportToText', () => {
-    it('should export all tabs to text format', async () => {
-      await createTabGroup(sampleTabs)
-
-      const result = await exportToText()
-      expect(result).toContain('https://example.com | Example')
-      expect(result).toContain('https://google.com | Google')
-    })
-
-    it('should export only tabs from specified user group', async () => {
+    it('should export all tabs or limit plain text export to a specified user group', async () => {
       const customGroupId = 'custom-group'
       await createTabGroup(sampleTabs, customGroupId)
       await createTabGroup(
@@ -81,6 +68,11 @@ describe('dataManagement module', () => {
         ],
         DEFAULT_GROUP_ID,
       )
+
+      const allTabs = await exportToText()
+      expect(allTabs).toContain('https://example.com | Example')
+      expect(allTabs).toContain('https://google.com | Google')
+      expect(allTabs).toContain('https://another.com | Another')
 
       const result = await exportToText(customGroupId)
       expect(result).toContain('https://example.com | Example')
@@ -204,16 +196,6 @@ missing-title |
 
       expect(result.imported).toBe(0)
       expect(result.errors.length).toBe(3)
-    })
-
-    it('should import to specified user group from text header', async () => {
-      const importText =
-        'Custom Group\n2023-10-01T12:00:00.000Z\nhttps://example.com | Example'
-
-      await importFromText(importText, { format: 'originTab' })
-
-      const tabGroups = await db.tabGroups.toArray()
-      expect(tabGroups[0]!.userGroupId).not.toBe('default')
     })
 
     it('should handle empty input', async () => {

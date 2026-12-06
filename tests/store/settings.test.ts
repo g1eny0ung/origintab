@@ -20,36 +20,28 @@ describe('settings module', () => {
     await resetSettings()
   })
 
-  describe('getSettings', () => {
-    it('should return current settings', async () => {
-      const settings = await getSettings()
-      expect(settings).toEqual(defaultSettings)
-    })
-  })
-
   describe('updateSettings', () => {
-    it('should update specified settings', async () => {
+    it('should update specified settings and preserve other values', async () => {
       const updates = {
         autoOpenOnStartup: false,
         clickAction: ClickAction.SaveAll,
       }
 
+      await updateSettings({ confirmBeforeDelete: false })
+      const partialSettings = await getSettings()
+      expect(partialSettings.confirmBeforeDelete).toBe(false)
+      expect(partialSettings.autoOpenOnStartup).toBe(true)
+
       await updateSettings(updates)
       const settings = await getSettings()
+
+      expect(settings.confirmBeforeDelete).toBe(false)
 
       expect(settings.autoOpenOnStartup).toBe(false)
       expect(settings.clickAction).toBe(ClickAction.SaveAll)
       await expect(fakeBrowser.storage.sync.get('settings')).resolves.toEqual({
         settings,
       })
-    })
-
-    it('should update only provided settings', async () => {
-      await updateSettings({ confirmBeforeDelete: false })
-      const settings = await getSettings()
-
-      expect(settings.confirmBeforeDelete).toBe(false)
-      expect(settings.autoOpenOnStartup).toBe(true)
     })
   })
 
@@ -80,15 +72,6 @@ describe('settings module', () => {
   })
 
   describe('defaultSettings', () => {
-    it('should have all required properties', () => {
-      expect(defaultSettings.autoOpenOnStartup).toBeDefined()
-      expect(defaultSettings.confirmBeforeDelete).toBeDefined()
-      expect(defaultSettings.clickAction).toBeDefined()
-      expect(defaultSettings.urlDisplayMode).toBeDefined()
-      expect(defaultSettings.restoreAction).toBeDefined()
-      expect(defaultSettings.openGroupInNewWindow).toBeDefined()
-    })
-
     it('should have correct default values', () => {
       expect(defaultSettings.autoOpenOnStartup).toBe(true)
       expect(defaultSettings.confirmBeforeDelete).toBe(true)

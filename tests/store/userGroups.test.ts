@@ -22,29 +22,20 @@ describe('userGroups module', () => {
   })
 
   describe('createUserGroup', () => {
-    it('should create a new user group', async () => {
-      const group = await createUserGroup('My Group')
+    it('should save a user group with a trimmed name and refresh context menus', async () => {
+      const group = await createUserGroup('  My Group  ')
       expect(group).toBeDefined()
       expect(group.id).toBeDefined()
       expect(group.name).toBe('My Group')
 
       const savedGroup = await db.userGroups.get(group.id)
       expect(savedGroup).toEqual(group)
-    })
-
-    it('should trim group name', async () => {
-      const group = await createUserGroup('  Trimmed Name  ')
-      expect(group.name).toBe('Trimmed Name')
-    })
-
-    it('should notify context menus refresh', async () => {
-      await createUserGroup('Test Group')
       expect(notifyContextMenusRefresh).toHaveBeenCalled()
     })
   })
 
-  describe('getUserGroups', () => {
-    it('should return all user groups ordered by createdAt descending', async () => {
+  describe('getUserGroups and getLastUserGroup', () => {
+    it('should return user groups newest first and find the newest group', async () => {
       const group1 = await createUserGroup('Group 1')
       await new Promise((resolve) => setTimeout(resolve, 2))
       const group2 = await createUserGroup('Group 2')
@@ -56,65 +47,29 @@ describe('userGroups module', () => {
       expect(groups[0]!.id).toBe(group3.id)
       expect(groups[1]!.id).toBe(group2.id)
       expect(groups[2]!.id).toBe(group1.id)
+      await expect(getLastUserGroup()).resolves.toEqual(group3)
     })
 
-    it('should return empty array when no groups exist', async () => {
+    it('should return an empty list and no newest group when no groups exist', async () => {
       const groups = await getUserGroups()
       expect(groups).toEqual([])
-    })
-  })
-
-  describe('getLastUserGroup', () => {
-    it('should return the most recently created user group', async () => {
-      await createUserGroup('Group 1')
-      await new Promise((resolve) => setTimeout(resolve, 2))
-      const lastGroup = await createUserGroup('Last Group')
-
-      const result = await getLastUserGroup()
-      expect(result?.id).toBe(lastGroup.id)
-    })
-
-    it('should return undefined when no groups exist', async () => {
-      const result = await getLastUserGroup()
-      expect(result).toBeUndefined()
+      await expect(getLastUserGroup()).resolves.toBeUndefined()
     })
   })
 
   describe('updateUserGroup', () => {
-    it('should update user group name', async () => {
+    it('should save a trimmed new name and refresh context menus', async () => {
       const group = await createUserGroup('Old Name')
-      await updateUserGroup(group.id, 'New Name')
+      vi.clearAllMocks()
+      await updateUserGroup(group.id, '  New Name  ')
 
       const updatedGroup = await db.userGroups.get(group.id)
       expect(updatedGroup?.name).toBe('New Name')
-    })
-
-    it('should trim new name', async () => {
-      const group = await createUserGroup('Old Name')
-      await updateUserGroup(group.id, '  New Trimmed Name  ')
-
-      const updatedGroup = await db.userGroups.get(group.id)
-      expect(updatedGroup?.name).toBe('New Trimmed Name')
-    })
-
-    it('should notify context menus refresh', async () => {
-      const group = await createUserGroup('Test Group')
-      vi.clearAllMocks()
-
-      await updateUserGroup(group.id, 'Updated Name')
       expect(notifyContextMenusRefresh).toHaveBeenCalled()
     })
   })
 
   describe('deleteUserGroup', () => {
-    it('should delete a user group', async () => {
-      const group = await createUserGroup('To Delete')
-      await deleteUserGroup(group.id)
-
-      const deletedGroup = await db.userGroups.get(group.id)
-      expect(deletedGroup).toBeUndefined()
-    })
-
     it('should not delete default group', async () => {
       await initDefaultGroup()
       await expect(deleteUserGroup(DEFAULT_GROUP_ID)).rejects.toThrow(
@@ -122,7 +77,7 @@ describe('userGroups module', () => {
       )
     })
 
-    it('should move tab groups to default group when user group is deleted', async () => {
+    it('should remove the user group, move its tabs to default, and refresh context menus', async () => {
       await initDefaultGroup()
       const userGroup = await createUserGroup('Test User Group')
 
@@ -133,18 +88,14 @@ describe('userGroups module', () => {
         tabs: [],
       })
 
+      vi.clearAllMocks()
       await deleteUserGroup(userGroup.id)
+
+      await expect(db.userGroups.get(userGroup.id)).resolves.toBeUndefined()
+      expect(notifyContextMenusRefresh).toHaveBeenCalled()
 
       const tabGroup = await db.tabGroups.get('tab-group-1')
       expect(tabGroup?.userGroupId).toBe(DEFAULT_GROUP_ID)
-    })
-
-    it('should notify context menus refresh', async () => {
-      const group = await createUserGroup('Test Group')
-      vi.clearAllMocks()
-
-      await deleteUserGroup(group.id)
-      expect(notifyContextMenusRefresh).toHaveBeenCalled()
     })
   })
 })

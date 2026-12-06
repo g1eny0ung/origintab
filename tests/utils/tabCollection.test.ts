@@ -112,16 +112,9 @@ describe('tab collection ranges', () => {
       [],
     )
     expect(fakeBrowser.tabs.remove).toHaveBeenCalledWith([3, 4])
-  })
-
-  it('saves the group before closing collected tabs', async () => {
-    await collectCurrentAndAdjacentTabs('right')
-
-    const saveOrder = vi.mocked(createTabGroup).mock.invocationCallOrder[0]
-    const closeOrder = vi.mocked(fakeBrowser.tabs.remove).mock
-      .invocationCallOrder[0]
-
-    expect(saveOrder!).toBeLessThan(closeOrder!)
+    expect(createTabGroup).toHaveBeenCalledBefore(
+      vi.mocked(fakeBrowser.tabs.remove),
+    )
   })
 
   it('does not collect the OriginTab page', async () => {

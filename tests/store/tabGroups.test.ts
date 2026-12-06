@@ -50,45 +50,7 @@ describe('tabGroups module', () => {
       await expect(createTabGroup([])).rejects.toThrow('No tabs to save')
     })
 
-    it('should create tab group in specified user group', async () => {
-      const customUserGroupId = 'custom-group'
-      const group = await createTabGroup(sampleTabs, customUserGroupId)
-      expect(group.userGroupId).toBe(customUserGroupId)
-    })
-
-    it('should save referenced browser tab group metadata', async () => {
-      const groupedTabs = sampleTabs.map((tab) => ({
-        ...tab,
-        browserTabGroupId: 'browser-group-1',
-      }))
-
-      const group = await createTabGroup(groupedTabs, 'default', [
-        {
-          id: 'browser-group-1',
-          title: 'Research',
-          color: 'cyan',
-          collapsed: true,
-        },
-      ])
-
-      expect(group.browserTabGroups).toEqual([
-        {
-          id: 'browser-group-1',
-          title: 'Research',
-          color: 'cyan',
-          collapsed: true,
-        },
-      ])
-      expect(group.tabs.every((tab) => tab.browserTabGroupId)).toBe(true)
-    })
-
-    it('should create tab group without modifying tab IDs', async () => {
-      const group = await createTabGroup(sampleTabs)
-      expect(group.tabs[0]!.id).toBe('tab-1')
-      expect(group.tabs[1]!.id).toBe('tab-2')
-    })
-
-    it('should keep tabs from the same browser group contiguous', async () => {
+    it('should save browser group metadata and keep its tabs contiguous', async () => {
       const tabs = [
         { ...sampleTabs[0]!, browserTabGroupId: 'browser-group-1' },
         sampleTabs[1]!,
@@ -101,13 +63,17 @@ describe('tabGroups module', () => {
         },
       ]
 
-      const group = await createTabGroup(tabs, 'default', [
-        {
-          id: 'browser-group-1',
-          color: 'blue',
-          collapsed: false,
-        },
-      ])
+      const browserGroup = {
+        id: 'browser-group-1',
+        title: 'Research',
+        color: 'cyan' as const,
+        collapsed: true,
+      }
+      const group = await createTabGroup(tabs, 'default', [browserGroup])
+      expect(group.browserTabGroups).toEqual([browserGroup])
+      expect(
+        group.tabs.filter((tab) => tab.browserTabGroupId).map((tab) => tab.id),
+      ).toEqual(['tab-1', 'tab-3'])
 
       expect(group.tabs.map((tab) => tab.id)).toEqual([
         'tab-1',

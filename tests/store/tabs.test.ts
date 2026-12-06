@@ -207,29 +207,6 @@ describe('tabs module', () => {
       expect(updatedGroup?.browserTabGroups).toHaveLength(1)
     })
 
-    it('should remove browser group metadata when its only tab is moved out', async () => {
-      const tabs = createSampleTabs()
-      tabs[1]!.browserTabGroupId = 'browser-group-1'
-      const group = await createTabGroup(tabs, 'default', [
-        {
-          id: 'browser-group-1',
-          color: 'blue',
-          collapsed: false,
-        },
-      ])
-
-      await moveTabBetweenGroups(group.id, group.id, 'tab-2', 1, null)
-
-      const updatedGroup = await db.tabGroups.get(group.id)
-      expect(updatedGroup?.tabs.map((tab) => tab.id)).toEqual([
-        'tab-1',
-        'tab-2',
-        'tab-3',
-      ])
-      expect(updatedGroup?.tabs[1]?.browserTabGroupId).toBeUndefined()
-      expect(updatedGroup?.browserTabGroups).toBeUndefined()
-    })
-
     it('should keep metadata consistent across consecutive membership moves', async () => {
       const tabs = createSampleTabs()
       tabs[0]!.browserTabGroupId = 'browser-group-1'
@@ -260,6 +237,11 @@ describe('tabs module', () => {
       await moveTabBetweenGroups(group.id, group.id, 'tab-2', 1, null)
 
       const withoutGroupedTabs = await db.tabGroups.get(group.id)
+      expect(withoutGroupedTabs?.tabs.map((tab) => tab.id)).toEqual([
+        'tab-1',
+        'tab-2',
+        'tab-3',
+      ])
       expect(withoutGroupedTabs?.tabs[1]?.browserTabGroupId).toBeUndefined()
       expect(withoutGroupedTabs?.browserTabGroups).toBeUndefined()
     })

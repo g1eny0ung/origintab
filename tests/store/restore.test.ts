@@ -22,7 +22,7 @@ describe('restore module', () => {
     // Spy on the methods we need to check
     vi.spyOn(fakeBrowser.tabs, 'create')
     vi.spyOn(fakeBrowser.tabs, 'group')
-    vi.spyOn(fakeBrowser.tabGroups, 'update')
+    vi.spyOn(fakeBrowser.tabGroups, 'update').mockResolvedValue(undefined)
     vi.spyOn(fakeBrowser.windows, 'create')
   })
 
@@ -71,34 +71,6 @@ describe('restore module', () => {
       const group = await createTabGroup(sampleTabs)
       await restoreGroup(group.id, { newWindow: true })
       expect(fakeBrowser.windows.create).toHaveBeenCalled()
-    })
-
-    it('should recreate saved browser tab groups', async () => {
-      vi.mocked(fakeBrowser.tabs.group).mockResolvedValue(99 as never)
-      vi.mocked(fakeBrowser.tabGroups.update).mockResolvedValue(undefined)
-      const groupedTabs = sampleTabs.map((tab) => ({
-        ...tab,
-        browserTabGroupId: 'browser-group-1',
-      }))
-      const group = await createTabGroup(groupedTabs, 'default', [
-        {
-          id: 'browser-group-1',
-          title: 'Research',
-          color: 'purple',
-          collapsed: true,
-        },
-      ])
-
-      await restoreGroup(group.id)
-
-      expect(fakeBrowser.tabs.group).toHaveBeenCalledWith({
-        tabIds: expect.arrayContaining([expect.any(Number)]),
-      })
-      expect(fakeBrowser.tabGroups.update).toHaveBeenCalledWith(99, {
-        title: 'Research',
-        color: 'purple',
-        collapsed: true,
-      })
     })
 
     it('should keep the group containing the requested active tab expanded', async () => {

@@ -20,23 +20,14 @@ describe('getBrowserTabGroupStatsById', () => {
     expect(getBrowserTabGroupStatsById([tab('one'), tab('two')]).size).toBe(0)
   })
 
-  it('marks a single group member as both first and last', () => {
-    expect(
-      getBrowserTabGroupStatsById([tab('one'), tab('two', 'work')]).get('work'),
-    ).toEqual({
-      firstIndex: 1,
-      lastIndex: 1,
-      count: 1,
-    })
-  })
-
-  it('calculates first index, last index, and count in one pass', () => {
+  it('calculates the first index, last index, and count for single- and multi-tab groups', () => {
     const statsById = getBrowserTabGroupStatsById([
       tab('one', 'work'),
       tab('four', 'work'),
       tab('two'),
       tab('three', 'personal'),
       tab('five', 'personal'),
+      tab('six', 'solo'),
     ])
 
     expect(statsById.get('work')).toEqual({
@@ -48,6 +39,11 @@ describe('getBrowserTabGroupStatsById', () => {
       firstIndex: 3,
       lastIndex: 4,
       count: 2,
+    })
+    expect(statsById.get('solo')).toEqual({
+      firstIndex: 5,
+      lastIndex: 5,
+      count: 1,
     })
   })
 })

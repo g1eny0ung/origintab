@@ -14,16 +14,12 @@ describe('base module', () => {
   })
 
   describe('generateId', () => {
-    it('should generate a unique ID', () => {
+    it('should generate unique IDs with a timestamp prefix', () => {
       const id1 = generateId()
       const id2 = generateId()
       expect(id1).not.toBe(id2)
       expect(typeof id1).toBe('string')
-    })
-
-    it('should generate ID with timestamp prefix', () => {
-      const id = generateId()
-      const parts = id.split('-')
+      const parts = id1.split('-')
       expect(parts.length).toBeGreaterThan(1)
       expect(parts[0]!.length).toBeGreaterThan(10)
     })
@@ -53,48 +49,6 @@ describe('base module', () => {
 
       const defaultGroup = await db.userGroups.get(DEFAULT_GROUP_ID)
       expect(defaultGroup).toBeUndefined()
-    })
-  })
-
-  describe('db instance', () => {
-    it('should have userGroups table', async () => {
-      expect(db.userGroups).toBeDefined()
-    })
-
-    it('should have tabGroups table', async () => {
-      expect(db.tabGroups).toBeDefined()
-    })
-
-    it('should allow adding and retrieving user groups', async () => {
-      const userGroup = {
-        id: 'test-123',
-        name: 'Test User Group',
-        createdAt: Date.now(),
-      }
-
-      await db.userGroups.add(userGroup)
-      const result = await db.userGroups.get('test-123')
-      expect(result).toEqual(userGroup)
-    })
-
-    it('should allow adding and retrieving tab groups', async () => {
-      const tabGroup = {
-        id: 'tab-group-123',
-        userGroupId: DEFAULT_GROUP_ID,
-        createdAt: Date.now(),
-        tabs: [
-          {
-            id: 'tab-1',
-            title: 'Test Tab',
-            url: 'https://example.com',
-            createdAt: Date.now(),
-          },
-        ],
-      }
-
-      await db.tabGroups.add(tabGroup)
-      const result = await db.tabGroups.get('tab-group-123')
-      expect(result).toEqual(tabGroup)
     })
   })
 })

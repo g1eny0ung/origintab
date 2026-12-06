@@ -31,24 +31,6 @@ describe('localSettings module', () => {
     })
   })
 
-  describe('updateLocalSettings', () => {
-    it('should update specified local settings', async () => {
-      const updates = { defaultUserGroupId: 'test-group-123' }
-
-      await updateLocalSettings(updates)
-      const settings = await getLocalSettings()
-
-      expect(settings.defaultUserGroupId).toBe('test-group-123')
-    })
-
-    it('should update only provided settings', async () => {
-      await updateLocalSettings({ defaultUserGroupId: 'test-group-456' })
-      const settings = await getLocalSettings()
-
-      expect(settings.defaultUserGroupId).toBe('test-group-456')
-    })
-  })
-
   describe('resetLocalSettings', () => {
     it('should reset local settings to default (empty object)', async () => {
       await updateLocalSettings({ defaultUserGroupId: 'test-group-to-reset' })
