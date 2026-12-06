@@ -1,12 +1,13 @@
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'wxt'
 
-import { commonPermissions, manifest } from './wxt.config'
+import { commonPermissions, devServer, manifest } from './wxt.config'
 
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   srcDir: 'src',
   outDir: 'dist',
+  dev: { server: devServer },
   modules: ['@wxt-dev/module-svelte'],
   manifest: {
     ...manifest,

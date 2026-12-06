@@ -22,6 +22,12 @@ describe('localSettings module', () => {
       await updateLocalSettings({ defaultUserGroupId: 'test-group-123' })
       const settings = await getLocalSettings()
       expect(settings).toEqual({ defaultUserGroupId: 'test-group-123' })
+      await expect(fakeBrowser.storage.local.get('settings')).resolves.toEqual({
+        settings,
+      })
+      await expect(fakeBrowser.storage.sync.get('settings')).resolves.toEqual(
+        {},
+      )
     })
   })
 

@@ -53,10 +53,6 @@ That's why I created OriginTab.
 - Save all tabs: need to be manually set
 - Save current tab: need to be manually set
 
-## Development
-
-See [AGENTS.md](AGENTS.md) for development details.
-
 ## License
 
 MIT License

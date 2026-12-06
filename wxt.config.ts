@@ -1,6 +1,8 @@
 import tailwindcss from '@tailwindcss/vite'
 import { type UserManifest, defineConfig } from 'wxt'
 
+export const devServer = { port: 4331 }
+
 export const commonPermissions = [
   'tabs',
   'tabGroups',
@@ -40,6 +42,7 @@ export const manifest: UserManifest = {
 export default defineConfig({
   outDir: 'dist',
   srcDir: 'src',
+  dev: { server: devServer },
   modules: ['@wxt-dev/module-svelte'],
   manifest: {
     ...manifest,

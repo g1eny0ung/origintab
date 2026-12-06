@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 
 import {
@@ -6,6 +6,7 @@ import {
   getSettings,
   resetSettings,
   updateSettings,
+  watchSettings,
 } from '../../src/store/settings'
 import {
   ClickAction,
@@ -38,6 +39,9 @@ describe('settings module', () => {
 
       expect(settings.autoOpenOnStartup).toBe(false)
       expect(settings.clickAction).toBe(ClickAction.SaveAll)
+      await expect(fakeBrowser.storage.sync.get('settings')).resolves.toEqual({
+        settings,
+      })
     })
 
     it('should update only provided settings', async () => {
@@ -47,6 +51,22 @@ describe('settings module', () => {
       expect(settings.confirmBeforeDelete).toBe(false)
       expect(settings.autoOpenOnStartup).toBe(true)
     })
+  })
+
+  it('updates subscribers when a partial synced record arrives', async () => {
+    const onChange = vi.fn()
+    const unwatch = watchSettings(onChange)
+    try {
+      await fakeBrowser.storage.sync.set({
+        settings: { confirmBeforeDelete: false },
+      })
+      expect(onChange).toHaveBeenCalledWith({
+        ...defaultSettings,
+        confirmBeforeDelete: false,
+      })
+    } finally {
+      unwatch()
+    }
   })
 
   describe('resetSettings', () => {
