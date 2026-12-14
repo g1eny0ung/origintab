@@ -1,4 +1,4 @@
-import { notifyContextMenusRefresh } from '@/utils/background/contextMenus'
+import { notifyContextMenusRefresh } from '@/utils/notifyContextMenusRefresh'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeBrowser } from 'wxt/testing/fake-browser'
 
@@ -11,7 +11,7 @@ import {
   updateUserGroup,
 } from '../../src/store/userGroups'
 
-vi.mock('@/utils/background/contextMenus')
+vi.mock('@/utils/notifyContextMenusRefresh')
 
 describe('userGroups module', () => {
   beforeEach(async () => {

@@ -6,7 +6,7 @@ import {
 } from '~/store'
 import { getLocalSettings } from '~/store/localSettings'
 import { canReadBrowserTabGroups } from '~/utils/browserTabGroups'
-import { findOriginTab } from '~/utils/helpers'
+import { getOriginTabUrl } from '~/utils/helpers'
 import type { BrowserTabGroup, TabItem } from '~/utils/types'
 
 type TabCollectionDirection = 'left' | 'right'
@@ -79,13 +79,13 @@ async function getTargetGroupId(userGroupId?: string) {
 }
 
 async function collectTabs(tabs: Browser.tabs.Tab[], userGroupId?: string) {
-  const existingOriginTabId = await findOriginTab()
+  const originTabUrl = getOriginTabUrl()
 
   const validTabs = tabs.filter((tab): tab is CollectableTab => {
     if (
       tab.id === undefined ||
       !tab.url ||
-      tab.id === existingOriginTabId ||
+      tab.url.startsWith(originTabUrl) ||
       tab.url === 'about:newtab' ||
       tab.url === 'about:blank' ||
       tab.pinned

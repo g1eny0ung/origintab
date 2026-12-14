@@ -1,4 +1,4 @@
-import { notifyContextMenusRefresh } from '@/utils/background/contextMenus'
+import { notifyContextMenusRefresh } from '@/utils/notifyContextMenusRefresh'
 
 import type { BrowserTabGroup, TabItem } from '../utils/types'
 import { db, generateId, initDefaultGroup } from './base'
@@ -34,11 +34,14 @@ export async function exportToText(
     originTabFormat?: boolean
   } = {},
 ) {
-  let groups = await db.tabGroups.orderBy('createdAt').reverse().toArray()
-
-  if (userGroupId) {
-    groups = groups.filter((tg) => tg.userGroupId === userGroupId)
-  }
+  // Read equal timestamps in descending primary-key order, as in a full export.
+  const groups = userGroupId
+    ? await db.tabGroups
+        .where('userGroupId')
+        .equals(userGroupId)
+        .reverse()
+        .sortBy('createdAt')
+    : await db.tabGroups.orderBy('createdAt').reverse().toArray()
 
   if (!options.originTabFormat) {
     return groups
@@ -46,9 +49,10 @@ export async function exportToText(
       .join('\n')
   }
 
-  const userGroupMap = new Map(
-    (await db.userGroups.toArray()).map((ug) => [ug.id, ug.name]),
-  )
+  const userGroups = userGroupId
+    ? await db.userGroups.where('id').equals(userGroupId).toArray()
+    : await db.userGroups.toArray()
+  const userGroupMap = new Map(userGroups.map((ug) => [ug.id, ug.name]))
 
   return groups
     .map((tg) => {

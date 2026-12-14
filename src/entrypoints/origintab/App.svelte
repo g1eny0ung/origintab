@@ -15,7 +15,7 @@
     X,
   } from '@lucide/svelte'
   import { liveQuery } from 'dexie'
-  import { onMount } from 'svelte'
+  import { onMount, untrack } from 'svelte'
   import ExportModal from '~/components/ExportModal.svelte'
   import ImportModal from '~/components/ImportModal.svelte'
   import TabSearch from '~/components/TabSearch.svelte'
@@ -37,7 +37,7 @@
   import { db } from '~/store/base'
   import { openConfirm } from '~/utils/confirm.svelte'
   import { showToast } from '~/utils/toast.svelte'
-  import { RestoreAction } from '~/utils/types'
+  import { RestoreAction, type TabGroup } from '~/utils/types'
 
   import {
     createTabSelectionController,
@@ -93,15 +93,22 @@
   const hasMoveTarget = $derived(
     $userGroups?.some((group) => group.id === selection.moveTargetUserGroupId),
   )
-  let orderedTabGroupsByPage = $derived.by(() => {
-    // Keep a single flattened view so batch actions can run in visual page order.
-    const nextUserGroups = $userGroups || []
-    const nextTabGroups = $tabGroups || []
-
-    return nextUserGroups.flatMap((userGroup) =>
-      nextTabGroups.filter((tabGroup) => tabGroup.userGroupId === userGroup.id),
+  const pageGroups = $derived.by(() => {
+    const groups = ($userGroups ?? []).map((userGroup) => ({
+      userGroup,
+      tabGroups: [] as TabGroup[],
+    }))
+    const byUser = new Map(
+      groups.map(({ userGroup, tabGroups }) => [userGroup.id, tabGroups]),
     )
+    for (const group of $tabGroups ?? []) {
+      byUser.get(group.userGroupId)?.push(group)
+    }
+    return groups
   })
+  const orderedTabGroupsByPage = $derived(
+    pageGroups.flatMap(({ tabGroups }) => tabGroups),
+  )
 
   async function loadSettings() {
     try {
@@ -154,8 +161,9 @@
   })
 
   $effect(() => {
-    // Trim stale selections whenever liveQuery data changes underneath the page.
-    selection.reconcile(orderedTabGroupsByPage)
+    // Reconcile only when the page data changes, not on each checkbox click.
+    const groups = orderedTabGroupsByPage
+    untrack(() => selection.reconcile(groups))
   })
 
   // Clear all data - liveQuery will auto-refresh
@@ -407,11 +415,7 @@
         <TabSearch tabGroups={orderedTabGroupsByPage} {settings} />
       </div>
 
-      <UserGroupList
-        userGroups={$userGroups || []}
-        tabGroups={$tabGroups || []}
-        {settings}
-      />
+      <UserGroupList groups={pageGroups} {settings} />
     {/if}
   </main>
 </div>

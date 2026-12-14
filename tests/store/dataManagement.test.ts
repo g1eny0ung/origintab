@@ -1,4 +1,4 @@
-import { notifyContextMenusRefresh } from '@/utils/background/contextMenus'
+import { notifyContextMenusRefresh } from '@/utils/notifyContextMenusRefresh'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_GROUP_ID, db, initDefaultGroup } from '../../src/store/base'
@@ -12,7 +12,7 @@ import { createTabGroup } from '../../src/store/tabGroups'
 import { createUserGroup } from '../../src/store/userGroups'
 import type { TabItem } from '../../src/utils/types'
 
-vi.mock('@/utils/background/contextMenus')
+vi.mock('@/utils/notifyContextMenusRefresh')
 
 describe('dataManagement module', () => {
   beforeEach(async () => {
@@ -54,29 +54,32 @@ describe('dataManagement module', () => {
   })
 
   describe('exportToText', () => {
-    it('should export all tabs or limit plain text export to a specified user group', async () => {
-      const customGroupId = 'custom-group'
-      await createTabGroup(sampleTabs, customGroupId)
-      await createTabGroup(
-        [
-          {
-            id: 'tab-3',
-            title: 'Another',
-            url: 'https://another.com',
-            createdAt: Date.now(),
-          },
-        ],
-        DEFAULT_GROUP_ID,
-      )
+    it('should keep the full export order for one group even when timestamps tie', async () => {
+      await initDefaultGroup()
+      const { id: userGroupId } = await createUserGroup('Work')
+      await db.tabGroups.bulkAdd([
+        { id: 'a', createdAt: 2, userGroupId, tabs: [sampleTabs[0]!] },
+        { id: 'b', createdAt: 2, userGroupId, tabs: [sampleTabs[1]!] },
+        { id: 'c', createdAt: 1, userGroupId, tabs: sampleTabs },
+        {
+          id: 'd',
+          createdAt: 3,
+          userGroupId: DEFAULT_GROUP_ID,
+          tabs: sampleTabs,
+        },
+      ])
 
-      const allTabs = await exportToText()
-      expect(allTabs).toContain('https://example.com | Example')
-      expect(allTabs).toContain('https://google.com | Google')
-      expect(allTabs).toContain('https://another.com | Another')
+      const example = 'https://example.com | Example'
+      const google = 'https://google.com | Google'
+      const work = [google, example, example, google].join('\n')
+      expect(await exportToText()).toBe([example, google, work].join('\n'))
+      expect(await exportToText(userGroupId)).toBe(work)
 
-      const result = await exportToText(customGroupId)
-      expect(result).toContain('https://example.com | Example')
-      expect(result).not.toContain('https://another.com | Another')
+      const options = { originTabFormat: true }
+      const allGroups = await exportToText(undefined, options)
+      const workOnly = await exportToText(userGroupId, options)
+      expect(workOnly).toBe(allGroups.split('\n\n').slice(1).join('\n\n'))
+      expect(workOnly).toContain('Work\n')
     })
 
     it('should return empty string when no tabs exist', async () => {

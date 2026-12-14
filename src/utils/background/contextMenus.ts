@@ -15,14 +15,6 @@ const MENU_SEPARATOR = 'separator-1'
 const MENU_SAVE_ALL_TO_GROUP = 'save-all-to-group'
 const MENU_SAVE_CURRENT_TO_GROUP = 'save-current-to-group'
 
-export async function notifyContextMenusRefresh() {
-  try {
-    await browser.runtime.sendMessage({ action: 'refreshContextMenus' })
-  } catch {
-    // Ignore errors (e.g., background not ready)
-  }
-}
-
 function createStaticMenus() {
   browser.contextMenus.create({
     id: MENU_ROOT,

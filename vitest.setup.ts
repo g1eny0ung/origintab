@@ -6,6 +6,6 @@ vi.stubGlobal('window', {
   clearTimeout: vi.fn(),
 })
 
-vi.mock('@/utils/background/contextMenus', () => ({
+vi.mock('@/utils/notifyContextMenusRefresh', () => ({
   notifyContextMenusRefresh: vi.fn(),
 }))

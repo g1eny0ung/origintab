@@ -150,6 +150,10 @@ class TabSelectionControllerImpl implements TabSelectionController {
   }
 
   reconcile = (tabGroups: TabGroup[]) => {
+    if (!this.selectedTabsState.length) {
+      return
+    }
+
     // LiveQuery updates can remove/move tabs after they were selected.
     const validSelectionKeySet = new Set(
       tabGroups.flatMap((tabGroup) =>

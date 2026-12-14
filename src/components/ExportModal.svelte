@@ -111,13 +111,7 @@
     {/if}
 
     <Fieldset legend={browser.i18n.getMessage('exportFormat')}>
-      <select
-        id="export-format"
-        class="select"
-        bind:value={exportFormat}
-        onchange={() =>
-          loadExportPreview(selectedUserGroupId, exportFormat === 'unique')}
-      >
+      <select id="export-format" class="select" bind:value={exportFormat}>
         <option value="unique">
           {browser.i18n.getMessage('exportFormatOriginTab')}
         </option>
@@ -132,8 +126,7 @@
         id="export-preview-textarea"
         class="textarea textarea-bordered w-full h-64 font-mono text-sm"
         readonly
-        value={exportPreview}
-      ></textarea>
+        value={exportPreview}></textarea>
       {#if exportPreview.trim() === ''}
         <p class="label-text-alt text-error">
           {browser.i18n.getMessage('noDataToExport')}

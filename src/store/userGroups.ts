@@ -1,4 +1,4 @@
-import { notifyContextMenusRefresh } from '@/utils/background/contextMenus'
+import { notifyContextMenusRefresh } from '@/utils/notifyContextMenusRefresh'
 
 import type { UserGroup } from '../utils/types'
 import { DEFAULT_GROUP_ID, db, generateId } from './base'

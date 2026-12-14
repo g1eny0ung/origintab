@@ -7,12 +7,11 @@
   import UserGroupItem from './UserGroupItem.svelte'
 
   interface Props {
-    userGroups: UserGroup[]
-    tabGroups: TabGroup[]
+    groups: { userGroup: UserGroup; tabGroups: TabGroup[] }[]
     settings: Settings
   }
 
-  let { userGroups, tabGroups, settings }: Props = $props()
+  let { groups, settings }: Props = $props()
 
   let defaultUserGroupId = $state<string | undefined>(undefined)
   let unwatchLocalSettings: (() => void) | null = null
@@ -31,17 +30,13 @@
       unwatchLocalSettings()
     }
   })
-
-  function getTabGroups(userGroupId: string) {
-    return tabGroups.filter((tg) => tg.userGroupId === userGroupId)
-  }
 </script>
 
 <div class="space-y-4">
-  {#each userGroups as userGroup (userGroup.id)}
+  {#each groups as { userGroup, tabGroups } (userGroup.id)}
     <UserGroupItem
       {userGroup}
-      tabGroups={getTabGroups(userGroup.id)}
+      {tabGroups}
       isDefaultUserGroup={defaultUserGroupId === userGroup.id}
       {settings}
     />
