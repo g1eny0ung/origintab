@@ -12,7 +12,7 @@ export const commonPermissions = [
 export const manifest: UserManifest = {
   name: '__MSG_extName__',
   description: '__MSG_extDescription__',
-  version: '1.8.1',
+  version: '1.8.2',
   default_locale: 'en',
   commands: {
     open: {

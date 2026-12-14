@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-14
+
+### Changed
+
+- Speed up tab selection and single-group exports for large collections.
+
+### Fixed
+
+- Keep selected tabs in place if the destination group was deleted before the move.
+- Preserve vertical bars (`|`) in URLs and titles when importing exported tabs.
+- Keep the import dialog open with your text and error details so you can correct the input and retry.
+- Show newly imported groups in the context menu immediately.
+- Make the Chrome side panel shortcut toggle the panel independently in each window.
+
 ## [1.8.1] - 2026-12-04
 
 ### Fixed
