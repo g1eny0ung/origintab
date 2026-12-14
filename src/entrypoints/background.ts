@@ -13,7 +13,8 @@ import {
   createOriginTab,
   findOriginTab,
   initOriginTab,
-  openOriginTabInSidePanel,
+  toggleOriginTabSidePanel,
+  trackSidePanelState,
 } from '~/utils/helpers'
 import { ClickAction } from '~/utils/types'
 
@@ -97,13 +98,13 @@ async function handleRuntimeMessage(
   }
 }
 
-function handleCommand(command: string) {
+function handleCommand(command: string, tab?: Browser.tabs.Tab) {
   switch (command) {
     case 'open':
       returnOriginTab()
       break
     case 'openInSidePanel':
-      openOriginTabInSidePanel()
+      toggleOriginTabSidePanel(tab?.windowId)
       break
     case 'saveAllTabs':
       collectAllTabs()
@@ -119,6 +120,7 @@ function handleCommand(command: string) {
 export default defineBackground(() => {
   initializeBackground()
 
+  trackSidePanelState()
   browser.action.onClicked.addListener(handleIconClick)
   browser.commands.onCommand.addListener(handleCommand)
   browser.contextMenus.onClicked.addListener(handleContextMenuClick)

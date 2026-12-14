@@ -297,7 +297,11 @@ export async function moveSelectedTabsToUserGroup(
     ).values(),
   ]
 
-  await db.transaction('rw', db.tabGroups, async () => {
+  await db.transaction('rw', db.userGroups, db.tabGroups, async () => {
+    if (!(await db.userGroups.get(userGroupId))) {
+      throw new Error('Target user group not found')
+    }
+
     const sourceGroupsById = new Map<string, TabGroup>()
 
     for (const groupId of new Set(

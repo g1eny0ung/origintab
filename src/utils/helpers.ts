@@ -70,31 +70,45 @@ export async function returnOriginTab() {
   }
 }
 
-let sidePanelOpen = false
+function sidePanelKey(windowId: number) {
+  return `sidePanelOpen:${windowId}`
+}
 
-// NOTE: https://stackoverflow.com/a/77213912/5676489
-export function openOriginTabInSidePanel() {
+export function trackSidePanelState() {
+  // Chrome can restart the worker while the panel is still open.
+  browser.sidePanel?.onOpened?.addListener(({ windowId }) =>
+    browser.storage.session.set({ [sidePanelKey(windowId)]: true }),
+  )
+  browser.sidePanel?.onClosed?.addListener(({ windowId }) =>
+    browser.storage.session.remove(sidePanelKey(windowId)),
+  )
+}
+
+export function toggleOriginTabSidePanel(windowId?: number) {
   if (import.meta.env.BROWSER === 'firefox') {
     browser.sidebarAction.toggle()
-  } else {
-    browser.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      const [activeTab] = tabs
-      if (!activeTab) {
-        return
-      }
-
-      const { windowId } = activeTab
-      if (!sidePanelOpen) {
-        browser.sidePanel.open({
-          windowId,
-        })
-      } else {
-        browser.sidePanel.close({
-          windowId,
-        })
-      }
-
-      sidePanelOpen = !sidePanelOpen
-    })
+    return
   }
+
+  if (windowId === undefined) {
+    return
+  }
+
+  const key = sidePanelKey(windowId)
+  // Keep open() in the first Chrome API callback to retain the shortcut gesture.
+  browser.storage.session.get(key, async (state) => {
+    try {
+      if (state[key]) {
+        await browser.sidePanel.close({ windowId })
+        // Chrome 141 supports close() but does not emit onClosed.
+        if (!browser.sidePanel.onClosed) {
+          await browser.storage.session.remove(key)
+        }
+      } else {
+        await browser.sidePanel.open({ windowId })
+      }
+    } catch (error) {
+      console.error('Failed to toggle OriginTab side panel:', error)
+    }
+  })
 }

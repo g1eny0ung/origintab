@@ -24,6 +24,7 @@
 
   let fileInputRef: HTMLInputElement | null = $state(null)
   let fileReadError = $state('')
+  let importError = $state('')
 
   function isOriginTabFormat(text: string): boolean {
     const lines = text
@@ -51,6 +52,7 @@
     try {
       importText = await file.text()
       fileReadError = ''
+      importError = ''
     } catch {
       fileReadError = browser.i18n.getMessage('failedToReadImportFile')
       input.value = ''
@@ -59,8 +61,8 @@
 
   async function handleImport() {
     if (!importText.trim()) {
-      showToast(browser.i18n.getMessage('pleaseEnterDataToImport'), 'error')
-      return
+      importError = browser.i18n.getMessage('pleaseEnterDataToImport')
+      return null
     }
 
     try {
@@ -70,22 +72,23 @@
       })
 
       if (errors.length > 0) {
-        showToast(browser.i18n.getMessage('importedTabsWithErrors'), 'error')
-        errors.forEach((error) => {
-          showToast(error, 'error')
-        })
-      } else {
-        showToast(
-          browser.i18n.getMessage('importedTabs', [imported.toString()]),
-        )
+        importError = [
+          browser.i18n.getMessage('importedTabsWithErrors'),
+          ...errors,
+        ].join('\n')
+        return null
       }
-    } catch (error) {
-      showToast(browser.i18n.getMessage('importFailed'), 'error')
+
+      showToast(browser.i18n.getMessage('importedTabs', [imported.toString()]))
+    } catch {
+      importError = browser.i18n.getMessage('importFailed')
+      return null
     }
   }
 
   function handleClose() {
     fileReadError = ''
+    importError = ''
 
     if (fileInputRef) {
       fileInputRef.value = ''
@@ -139,10 +142,20 @@
       />
     </Fieldset>
 
-    <textarea
-      class="textarea w-full h-64 font-mono text-sm"
-      placeholder={browser.i18n.getMessage('importPlaceholder')}
-      bind:value={importText}
-    ></textarea>
+    <div class={importError && 'flex h-64 flex-col gap-3'}>
+      <textarea
+        class="textarea w-full h-64 font-mono text-sm"
+        placeholder={browser.i18n.getMessage('importPlaceholder')}
+        bind:value={importText}
+        oninput={() => (importError = '')}></textarea>
+      {#if importError}
+        <p
+          role="alert"
+          class="max-h-24 shrink-0 overflow-y-auto text-sm whitespace-pre-wrap wrap-anywhere text-error"
+        >
+          {importError}
+        </p>
+      {/if}
+    </div>
   </div>
 </Dialog>

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { db } from '../../src/store/base'
+import { db, initDefaultGroup } from '../../src/store/base'
 import { createTabGroup } from '../../src/store/tabGroups'
 import {
   moveSelectedTabsToUserGroup,
@@ -589,6 +589,29 @@ describe('tabs module', () => {
   })
 
   describe('moveSelectedTabsToUserGroup', () => {
+    beforeEach(async () => {
+      await initDefaultGroup()
+      await db.userGroups.add({
+        id: 'target-user-group',
+        name: 'Work',
+        createdAt: Date.now(),
+      })
+    })
+
+    it('should leave tabs in place when the target user group has been deleted', async () => {
+      const group = await createTabGroup(createSampleTabs())
+      await db.userGroups.delete('target-user-group')
+
+      await expect(
+        moveSelectedTabsToUserGroup(
+          [{ tabGroupId: group.id, tabId: 'tab-1' }],
+          'target-user-group',
+        ),
+      ).rejects.toThrow('Target user group not found')
+
+      expect(await db.tabGroups.toArray()).toEqual([group])
+    })
+
     it('should move selected tabs to new group in user group', async () => {
       const group = await createTabGroup(createSampleTabs())
 

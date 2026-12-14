@@ -90,6 +90,9 @@
   let newGroupName = $state('')
   let newGroupInputRef: HTMLInputElement | null = $state(null)
   const selection = setTabSelectionContext(createTabSelectionController())
+  const hasMoveTarget = $derived(
+    $userGroups?.some((group) => group.id === selection.moveTargetUserGroupId),
+  )
   let orderedTabGroupsByPage = $derived.by(() => {
     // Keep a single flattened view so batch actions can run in visual page order.
     const nextUserGroups = $userGroups || []
@@ -191,7 +194,7 @@
   function openSelectModal() {
     moveError = ''
     const [firstUserGroup] = $userGroups
-    if (!selection.moveTargetUserGroupId && firstUserGroup) {
+    if (!hasMoveTarget && firstUserGroup) {
       selection.setMoveTargetUserGroupId(firstUserGroup.id)
     }
 
@@ -430,8 +433,7 @@
 
 <Dialog
   id={selectModalId}
-  confirmDisabled={!selection.moveTargetUserGroupId ||
-    selection.selectedCount === 0}
+  confirmDisabled={!hasMoveTarget || selection.selectedCount === 0}
   onConfirm={handleMoveSelectedTabs}
 >
   <h3 class="font-bold text-lg">{browser.i18n.getMessage('moveTabs')}</h3>

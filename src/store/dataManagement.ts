@@ -4,6 +4,7 @@ import type { BrowserTabGroup, TabItem } from '../utils/types'
 import { db, generateId, initDefaultGroup } from './base'
 import { normalizeBrowserTabGroupData } from './tabGroups'
 
+const TAB_SEPARATOR = ' | '
 const BROWSER_TAB_GROUP_PREFIX = '@origintab:browser-tab-group '
 const TAB_BROWSER_GROUP_PREFIX = '@origintab:tab-browser-group '
 const BROWSER_TAB_GROUP_COLORS = new Set<BrowserTabGroup['color']>([
@@ -41,7 +42,7 @@ export async function exportToText(
 
   if (!options.originTabFormat) {
     return groups
-      .flatMap((tg) => tg.tabs.map((t) => `${t.url} | ${t.title}`))
+      .flatMap((tg) => tg.tabs.map((t) => `${t.url}${TAB_SEPARATOR}${t.title}`))
       .join('\n')
   }
 
@@ -71,7 +72,7 @@ export async function exportToText(
           )
         }
 
-        lines.push(`${tab.url} | ${tab.title}`)
+        lines.push(`${tab.url}${TAB_SEPARATOR}${tab.title}`)
         return lines
       })
       return [userGroupName, timeLine, ...browserGroupLines, ...tabLines].join(
@@ -109,24 +110,30 @@ interface ParseResult {
 }
 
 function parseTabLine(line: string): { url: string; title: string } | null {
-  const sep = line.indexOf('|')
-  if (sep === -1) {
-    return null
+  // A URL may contain bare pipes. Prefer the exported separator and fall
+  // back to a bare pipe for older imports without surrounding spaces.
+  for (const separator of [TAB_SEPARATOR, '|']) {
+    const index = line.indexOf(separator)
+    if (index === -1) {
+      continue
+    }
+
+    const url = line.slice(0, index).trim()
+    const title = line.slice(index + separator.length).trim()
+    if (!url || !title || (separator === TAB_SEPARATOR && /\s/.test(url))) {
+      continue
+    }
+
+    try {
+      new URL(url)
+    } catch {
+      continue
+    }
+
+    return { url, title }
   }
 
-  const url = line.slice(0, sep).trim()
-  const title = line.slice(sep + 1).trim()
-  if (!url || !title) {
-    return null
-  }
-
-  try {
-    new URL(url)
-  } catch {
-    return null
-  }
-
-  return { url, title }
+  return null
 }
 
 function parseGeneralFormat(text: string): ParseResult {
@@ -425,6 +432,7 @@ export async function importFromText(
     const userGroupNameToId = new Map(
       existingUserGroups.map((ug) => [ug.name, ug.id]),
     )
+    const initialGroupCount = userGroupNameToId.size
 
     await db.transaction('rw', db.userGroups, db.tabGroups, async () => {
       for (const [i, group] of groups.entries()) {
@@ -462,6 +470,10 @@ export async function importFromText(
         imported += group.tabs.length
       }
     })
+
+    if (userGroupNameToId.size > initialGroupCount) {
+      await notifyContextMenusRefresh()
+    }
   }
 
   return { imported, errors }

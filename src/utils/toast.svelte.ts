@@ -8,8 +8,10 @@ export let toasts = $state<{
   value: [],
 })
 
+let nextToastId = 0
+
 export function showToast(message: string, type: ToastType = 'success') {
-  const id = Date.now()
+  const id = nextToastId++
   toasts.value = [...toasts.value, { id, message, type }]
   setTimeout(() => {
     toasts.value = toasts.value.filter((t) => t.id !== id)

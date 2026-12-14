@@ -84,6 +84,28 @@ describe('dataManagement module', () => {
       expect(result).toBe('')
     })
 
+    it.each(['general', 'originTab'] as const)(
+      'should preserve pipes in URLs and titles when round-tripping %s text',
+      async (format) => {
+        await initDefaultGroup()
+        const tab = {
+          ...sampleTabs[0]!,
+          url: 'https://example.com/search?q=a|b',
+          title: 'Results | Example',
+        }
+        await createTabGroup([tab])
+        const text = await exportToText(undefined, {
+          originTabFormat: format === 'originTab',
+        })
+        await db.tabGroups.clear()
+
+        await importFromText(text, { format })
+
+        const [group] = await db.tabGroups.toArray()
+        expect(group?.tabs).toMatchObject([{ url: tab.url, title: tab.title }])
+      },
+    )
+
     it('should preserve browser tab groups in an OriginTab format round trip', async () => {
       const tabs = sampleTabs.map((tab, index) => ({
         ...tab,
@@ -207,7 +229,7 @@ missing-title |
     it('should import old format to specified fallback user group', async () => {
       await initDefaultGroup()
       const customGroup = await createUserGroup('Custom Group')
-      const importText = 'https://example.com | Example'
+      const importText = 'https://example.com|Example | Site'
 
       await importFromText(importText, {
         format: 'general',
@@ -217,6 +239,7 @@ missing-title |
       const tabGroups = await db.tabGroups.toArray()
       expect(tabGroups.length).toBe(1)
       expect(tabGroups[0]!.userGroupId).toBe(customGroup.id)
+      expect(tabGroups[0]!.tabs[0]?.title).toBe('Example | Site')
     })
 
     it('should import old format to default group when no fallback specified', async () => {
@@ -230,19 +253,25 @@ missing-title |
       expect(tabGroups[0]!.userGroupId).toBe(DEFAULT_GROUP_ID)
     })
 
-    it('should import originTab format creating new user group from text', async () => {
+    it('should refresh context menus once when importing new user groups', async () => {
       await initDefaultGroup()
-      const importText =
-        'New Group\n2023-10-01T12:00:00.000Z\nhttps://example.com | Example'
+      const importText = [
+        'Work\n2023-10-01T12:00:00.000Z\nhttps://example.com | Example',
+        'Personal\n2023-10-02T12:00:00.000Z\nhttps://example.org | Example',
+      ].join('\n\n')
 
       await importFromText(importText, { format: 'originTab' })
 
       const tabGroups = await db.tabGroups.toArray()
       const userGroups = await db.userGroups.toArray()
 
-      expect(tabGroups.length).toBe(1)
-      expect(userGroups.length).toBe(2)
+      expect(tabGroups.length).toBe(2)
+      expect(userGroups.length).toBe(3)
       expect(tabGroups[0]!.userGroupId).not.toBe('default')
+      expect(notifyContextMenusRefresh).toHaveBeenCalledTimes(1)
+
+      await importFromText(importText, { format: 'originTab' })
+      expect(notifyContextMenusRefresh).toHaveBeenCalledTimes(1)
     })
 
     it.each([
